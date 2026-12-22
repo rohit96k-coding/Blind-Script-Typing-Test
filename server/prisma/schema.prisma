@@ -1,0 +1,198 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(uuid())
+  email        String        @unique
+  passwordHash String
+  name         String
+  role         String        @default("HOST") // HOST, ADMIN
+  createdAt    DateTime      @default(now())
+  competitions Competition[]
+}
+
+model Competition {
+  id                 String           @id @default(uuid())
+  name               String
+  description        String?
+  roomCode           String           @unique
+  roomPassword       String?
+  maxParticipants    Int              @default(20)
+  scoringMethod      String           @default("WEIGHTED") // WEIGHTED, ACCURACY_ONLY, SPEED_ONLY
+  evaluationMethod   String           @default("STANDARD") // STANDARD, ACCURACY_FOCUSED, SPEED_FOCUSED, MANUAL, AI_ASSISTED
+  accuracyWeight     Float            @default(70.0)
+  speedWeight        Float            @default(30.0)
+  targetWpm          Int              @default(50)
+  resultVisibility   String           @default("AFTER_ROUND") // AFTER_ROUND, END_OF_EVENT, HOST_CONTROLLED
+  mode               String           @default("LIVE") // LIVE, PRACTICE, TEST
+  status             String           @default("WAITING") // DRAFT, WAITING, PREVIEW, RUNNING, PAUSED, COMPLETED, CANCELLED
+  currentRoundNumber Int              @default(1)
+  numberOfRounds     Int              @default(3)
+  competitionDate    String?
+  startTime          String?
+  registrationStatus String           @default("OPEN") // OPEN, CLOSED, PAUSED
+  requireApproval    Boolean          @default(false)
+  breakTimeSec       Int              @default(30)
+  countdownSec       Int              @default(5)
+  autoStartRounds    Boolean          @default(false)
+  hostId             String
+  host               User             @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  rounds             Round[]
+  participants       Participant[]
+  integrityEvents    IntegrityEvent[]
+  auditLogs          AuditLog[]
+  savedPassages      SavedPassage[]
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+}
+
+model Round {
+  id                  String          @id @default(uuid())
+  competitionId       String
+  competition         Competition     @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  roundNumber         Int
+  title               String
+  description         String?
+  contentType         String          @default("PARAGRAPH") // WORDS, PARAGRAPH, LETTER, SENTENCES, MIXED
+  referenceText       String
+  instructions        String?
+  previewDurationSec  Int             @default(30)
+  typingDurationSec   Int             @default(300) // 5 minutes default
+  targetWpm           Int             @default(50)
+  accuracyWeight      Float           @default(70.0)
+  speedWeight         Float           @default(30.0)
+  accuracyRequirement Float?
+  difficultyLevel     String          @default("MEDIUM") // EASY, MEDIUM, HARD, CUSTOM
+  displayMode         String          @default("MEMORIZATION") // VISIBLE, MEMORIZATION, CUSTOM
+  scoringMethod       String          @default("WEIGHTED") // WEIGHTED, ACCURACY_ONLY, SPEED_ONLY
+  allowEarlySubmit    Boolean         @default(true)
+  status              String          @default("PENDING") // PENDING, PREVIEW, RUNNING, PAUSED, COMPLETED
+  startedAt           DateTime?
+  endsAt              DateTime?
+  pausedRemainingSec  Int?
+  attempts            RoundAttempt[]
+  integrityEvents     IntegrityEvent[]
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  @@unique([competitionId, roundNumber])
+}
+
+model Participant {
+  id                String           @id @default(uuid())
+  competitionId     String
+  competition       Competition      @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  displayName       String
+  participantNumber String?
+  isDisqualified    Boolean          @default(false)
+  disqualifyReason  String?
+  approvalStatus    String           @default("APPROVED") // PENDING, APPROVED, REJECTED, BLOCKED
+  isOnline          Boolean          @default(true)
+  socketId          String?
+  lastSeenAt        DateTime         @default(now())
+  joinedAt          DateTime         @default(now())
+  attempts          RoundAttempt[]
+  integrityEvents   IntegrityEvent[]
+
+  @@unique([competitionId, displayName])
+}
+
+model RoundAttempt {
+  id               String          @id @default(uuid())
+  participantId    String
+  participant      Participant     @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  roundId          String
+  round            Round           @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  draftText        String          @default("")
+  submittedText    String          @default("")
+  replayData       String?         // Serialized JSON of timestamped keystroke events & highlights
+  isSubmitted      Boolean         @default(false)
+  submittedAt      DateTime?
+  timeTakenSeconds Float?
+  metrics          AttemptMetrics?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@unique([participantId, roundId])
+}
+
+model AttemptMetrics {
+  id                  String       @id @default(uuid())
+  attemptId           String       @unique
+  attempt             RoundAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  grossWpm            Float
+  netWpm              Float
+  accuracy            Float
+  referenceCharacters Int
+  typedCharacters     Int
+  correctCharacters   Int
+  incorrectCharacters Int
+  insertions          Int
+  deletions           Int
+  substitutions       Int
+  totalWords          Int
+  matchedWords        Int
+  misspelledWords     Int
+  missingWords        Int
+  extraWords          Int
+  spellingMistakes    Int          @default(0)
+  backspaceCount      Int          @default(0)
+  deletedWords        Int          @default(0)
+  evaluationMethod    String       @default("STANDARD") // STANDARD, ACCURACY_FOCUSED, SPEED_FOCUSED, MANUAL, AI_ASSISTED
+  manualScore         Float?
+  manualScoreReason   String?
+  aiScore             Float?
+  aiAnalysis          String?
+  completionPercentage Float
+  timeTakenSeconds    Float
+  finalScore          Float
+  roundRank           Int?
+  createdAt           DateTime     @default(now())
+}
+
+model IntegrityEvent {
+  id            String       @id @default(uuid())
+  competitionId String
+  competition   Competition  @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  participantId String
+  participant   Participant  @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  roundId       String?
+  round         Round?       @relation(fields: [roundId], references: [id], onDelete: SetNull)
+  eventType     String       // TAB_SWITCH, FOCUS_LOST, PASTE_ATTEMPT, COPY_ATTEMPT, RECONNECT, MULTI_SESSION, RAPID_TYPING, SUSPICIOUS_PATTERN
+  severity      String       @default("INFO") // INFO, WARNING, SUSPICIOUS, CRITICAL
+  details       String?
+  duration      Float?
+  hostReviewed  Boolean      @default(false)
+  hostNote      String?
+  timestamp     DateTime     @default(now())
+}
+
+model AuditLog {
+  id            String      @id @default(uuid())
+  competitionId String
+  competition   Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  actor         String      // HOST or SYSTEM
+  action        String      // CREATE_COMPETITION, START_PREVIEW, START_TYPING, PAUSE_ROUND, RESUME_ROUND, STOP_ROUND, ADVANCE_ROUND, EDIT_ROUND, RESET_ATTEMPT, DISQUALIFY_PARTICIPANT, WARN_PARTICIPANT, COMPLETE_COMPETITION, EXTEND_TIME, ADD_ROUND, REMOVE_ROUND
+  details       String?
+  timestamp     DateTime    @default(now())
+}
+
+model SavedPassage {
+  id            String      @id @default(uuid())
+  competitionId String?
+  competition   Competition? @relation(fields: [competitionId], references: [id], onDelete: SetNull)
+  title         String
+  content       String
+  contentType   String      @default("PARAGRAPH")
+  difficulty    String      @default("MEDIUM")
+  charCount     Int         @default(0)
+  wordCount     Int         @default(0)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}

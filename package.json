@@ -1,0 +1,20 @@
+{
+  "name": "blind-script-typing-competition",
+  "version": "1.0.0",
+  "description": "Blind Script Typing Competition Monorepo for College Tournaments",
+  "private": true,
+  "scripts": {
+    "install:all": "npm install --include=dev && npm --prefix server install --include=dev && npm --prefix client install --include=dev",
+    "dev": "concurrently -k -n SERVER,CLIENT -c cyan,magenta \"npm run dev:server\" \"npm run dev:client\"",
+    "build": "npm --prefix server run build && npm --prefix client run build",
+    "build:client": "npm --prefix client run build",
+    "build:server": "npm --prefix server run build",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "setup": "npm run install:all && npm --prefix server run prisma:generate && npm --prefix server run prisma:push",
+    "start": "npm run dev"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}
