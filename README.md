@@ -1,5 +1,13 @@
 # 🏆 Blind Script Typing Competition — Real-Time Web Application
 
+[![Open Live Website](https://img.shields.io/badge/Open_Live_Website-GitHub_Pages-06b6d4?style=for-the-badge&logo=github)](https://rohit96k-coding.github.io/Blind-Script-Typing-Test/)
+[![Deploy to Render](https://img.shields.io/badge/Deploy_Full--Stack-Render-46E3B7?style=for-the-badge&logo=render&logoColor=black)](https://render.com/deploy?repo=https://github.com/rohit96k-coding/Blind-Script-Typing-Test)
+
+- **One-Click Website (Frontend UI):** https://rohit96k-coding.github.io/Blind-Script-Typing-Test/
+- **Full-Stack Deployment (Backend + Socket.IO + Database):** Click **Deploy to Render** above to run Host login, live rooms, timers, and the projector leaderboard 24/7.
+
+> **Note:** GitHub Pages hosts the frontend UI only. For live multiplayer competitions (Host login, joining rooms, WebSockets, and scoring), deploy the full-stack app on Render (using `render.yaml`) or Railway (using `Dockerfile`).
+
 A full-stack, professional competition platform designed for college and university typing tournaments with 15–20+ simultaneous participants. Featuring synchronized multi-round host controls, server-authoritative timers, memory preview & blind typing phases, character-level and word-level scoring engine, live telemetry, and an audience projector display.
 
 ---
