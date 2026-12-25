@@ -789,7 +789,7 @@ export const HostDashboard: React.FC<HostDashboardProps> = ({
                 <span className="text-slate-500">Typists:</span>
                 <span className="text-white font-bold">{selectedComp.participants.length}/{selectedComp.maxParticipants}</span>
               </div>
-              <a href={api.getExportUrl(selectedComp.id)} download
+              <a href={api.getExportUrl(selectedComp.id)} download={`blind-typing-${selectedComp.roomCode}.csv`}
                 className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center space-x-1 transition font-sans">
                 <Download className="w-3.5 h-3.5 text-brand-emerald" />
                 <span>CSV</span>
@@ -2260,7 +2260,7 @@ export const HostDashboard: React.FC<HostDashboardProps> = ({
                       </button>
                     </div>
 
-                    <a href={api.getExportUrl(selectedComp.id)} download
+                    <a href={api.getExportUrl(selectedComp.id)} download={`blind-typing-${selectedComp.roomCode}.csv`}
                       className="px-3 py-1.5 rounded-lg bg-brand-emerald/15 hover:bg-brand-emerald/25 text-brand-emerald border border-brand-emerald/30 font-semibold text-xs flex items-center space-x-1.5 transition">
                       <Download className="w-3.5 h-3.5" /><span>Export CSV</span>
                     </a>

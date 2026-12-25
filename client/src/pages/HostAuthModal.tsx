@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { X, Lock, Mail, User as UserIcon, LogIn, AlertCircle } from 'lucide-react';
 import { api, setAuthToken } from '../lib/api.js';
-import { isStaticPagesWithoutBackend } from '../lib/urls.js';
 import { User } from '../types/index.js';
 
 interface HostAuthModalProps {
@@ -27,10 +26,6 @@ export const HostAuthModal: React.FC<HostAuthModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (isStaticPagesWithoutBackend()) {
-      setError('GitHub Pages hosts the frontend UI only. Deploy the full-stack app on Render (render.yaml) to enable Host login and live rooms.');
-      return;
-    }
     setLoading(true);
 
     try {

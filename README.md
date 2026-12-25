@@ -6,7 +6,7 @@
 - **One-Click Website (Frontend UI):** https://rohit96k-coding.github.io/Blind-Script-Typing-Test/
 - **Full-Stack Deployment (Backend + Socket.IO + Database):** Click **Deploy to Render** above to run Host login, live rooms, timers, and the projector leaderboard 24/7.
 
-> **Note:** GitHub Pages hosts the frontend UI only. For live multiplayer competitions (Host login, joining rooms, WebSockets, and scoring), deploy the full-stack app on Render (using `render.yaml`) or Railway (using `Dockerfile`).
+> **Note:** GitHub Pages runs in **Live Browser Mode** out of the box — Host Portal (`admin@blindtyping.com` / `HostAdmin@2026`), Participant Join (room `BLIND26`), Projector Screen, scoring, replays, and multi-tab real-time sync all work directly in your browser. For multi-device tournaments across separate phones/PCs, click **Deploy to Render** above (uses `render.yaml`) or deploy on Railway (`Dockerfile`).
 
 A full-stack, professional competition platform designed for college and university typing tournaments with 15–20+ simultaneous participants. Featuring synchronized multi-round host controls, server-authoritative timers, memory preview & blind typing phases, character-level and word-level scoring engine, live telemetry, and an audience projector display.
 

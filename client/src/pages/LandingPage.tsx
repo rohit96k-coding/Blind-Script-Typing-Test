@@ -286,17 +286,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
 
           {isStaticDemo && (
-            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
               <span>
-                <strong>Frontend Preview (GitHub Pages):</strong> Deploy the full-stack server on Render to enable Host login, live rooms, WebSockets, and scoring.
+                <strong>Live Web Mode Active:</strong> Host Portal, Participant Join (room <code className="font-mono font-bold text-white">BLIND26</code>), and Projector Screen all work right here with real-time multi-tab sync! Demo host login: <code className="font-mono text-white">admin@blindtyping.com</code> / <code className="font-mono text-white">HostAdmin@2026</code>.
               </span>
               <a
                 href="https://render.com/deploy?repo=https://github.com/rohit96k-coding/Blind-Script-Typing-Test"
                 target="_blank"
                 rel="noreferrer"
-                className="shrink-0 px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-dark-950 font-bold inline-flex items-center space-x-1 transition"
+                className="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-dark-950 font-bold inline-flex items-center space-x-1 transition"
+                title="Optional: deploy the Node/Express server for multi-device tournaments"
               >
-                <span>Deploy Backend (Render)</span>
+                <span>Multi-Device Deploy</span>
                 <ExternalLink className="w-3 h-3" />
               </a>
             </div>

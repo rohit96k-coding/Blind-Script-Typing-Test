@@ -109,6 +109,10 @@ export const CollegeLabModal: React.FC<CollegeLabModalProps> = ({
   };
 
   const handleTestPing = async () => {
+    if (isStaticPagesWithoutBackend()) {
+      setPingStatus('Connected! Running in Browser Live Mode (0ms local multi-tab sync).');
+      return;
+    }
     try {
       setTestingPing(true);
       setPingStatus(null);

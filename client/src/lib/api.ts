@@ -1,5 +1,9 @@
+import { isStaticPagesWithoutBackend } from './urls.js';
+import { buildStandaloneCsvDataUrl, handleStandaloneRequest } from './standaloneStore.js';
+
 // Use relative /api path by default (works with Vite dev proxy and single-port Node server).
 // Optionally set VITE_API_URL (e.g. https://your-backend.onrender.com) for split frontend hosting such as GitHub Pages.
+// When hosted statically on GitHub Pages without VITE_API_URL, automatically uses the built-in browser store.
 const API_ORIGIN = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
 export const API_BASE = API_ORIGIN ? `${API_ORIGIN}/api` : '/api';
 
@@ -17,6 +21,11 @@ export function clearAuthToken() {
 
 async function request(endpoint: string, options: RequestInit = {}) {
   const token = getAuthToken();
+
+  if (isStaticPagesWithoutBackend()) {
+    return handleStandaloneRequest(endpoint, options, token);
+  }
+
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(options.headers as Record<string, string>),
@@ -104,7 +113,8 @@ export const api = {
 
   // Leaderboard & Export
   getLeaderboard: (id: string) => request(`/competitions/${id}/leaderboard`),
-  getExportUrl: (id: string) => `${API_BASE}/competitions/${id}/export`,
+  getExportUrl: (id: string) =>
+    isStaticPagesWithoutBackend() ? buildStandaloneCsvDataUrl(id) : `${API_BASE}/competitions/${id}/export`,
 
   // Attempt Details, Replay & Evaluation
   getAttemptDetails: (attemptId: string) => request(`/competitions/attempt/${attemptId}/details`),
