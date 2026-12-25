@@ -24,6 +24,7 @@ import { LeaderboardEntry } from '../types/index.js';
 import { SoundToggle } from '../components/SoundToggle.js';
 import { CollegeLabModal } from '../components/CollegeLabModal.js';
 import { copyToClipboard } from '../lib/clipboard.js';
+import { buildAppUrl, isPrivateOrLocalHost } from '../lib/urls.js';
 import { sound } from '../lib/sound.js';
 
 interface ProjectorScreenProps {
@@ -46,9 +47,10 @@ export const ProjectorScreen: React.FC<ProjectorScreenProps> = ({
 
   const qrCanvasRef = useRef<HTMLCanvasElement>(null);
 
-  const [lanIp, setLanIp] = useState<string>('192.168.0.104');
+  const isPublicHost = !isPrivateOrLocalHost();
+  const [lanIp, setLanIp] = useState<string>(() => (isPrivateOrLocalHost() ? window.location.hostname : ''));
   const [publicUrl, setPublicUrl] = useState<string>('');
-  const [qrTargetType, setQrTargetType] = useState<'internet' | 'wifi'>('wifi');
+  const [qrTargetType, setQrTargetType] = useState<'internet' | 'wifi'>(() => (isPublicHost ? 'internet' : 'wifi'));
   const [copiedLink, setCopiedLink] = useState(false);
   const [showLabModal, setShowLabModal] = useState(false);
 
@@ -171,13 +173,17 @@ export const ProjectorScreen: React.FC<ProjectorScreenProps> = ({
     };
   }, [roomCode, mode]);
 
-  // Generate QR code based on selected network mode: Any Internet (Cloudflare) or Local Wi-Fi
+  // Generate QR code based on selected network mode: Public URL or Local Wi-Fi
   const getActiveJoinUrl = () => {
     if (qrTargetType === 'internet' && publicUrl) {
-      return `${publicUrl}/join/${roomCode}`;
+      return buildAppUrl(`/join/${roomCode}`, publicUrl);
+    }
+    if (isPublicHost) {
+      return buildAppUrl(`/join/${roomCode}`);
     }
     const activeHost = lanIp || window.location.hostname;
-    return `http://${activeHost}:5173/join/${roomCode}`;
+    const activePort = window.location.port || '5173';
+    return `http://${activeHost}:${activePort}/join/${roomCode}`;
   };
 
   useEffect(() => {
@@ -361,7 +367,7 @@ export const ProjectorScreen: React.FC<ProjectorScreenProps> = ({
               <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-xs text-slate-300 space-y-2">
                 <div className="text-[10px] text-slate-400 uppercase font-mono tracking-wider flex items-center justify-between">
                   <span>
-                    {qrTargetType === 'internet' && publicUrl ? '🌐 Public Internet Link:' : '📶 College Lab LAN Link (Port 5173):'}
+                    {(qrTargetType === 'internet' && publicUrl) || isPublicHost ? '🌐 Live Public Join Link:' : '📶 College Lab LAN Link:'}
                   </span>
                   <span className="text-emerald-400 font-bold text-[10px]">Active</span>
                 </div>

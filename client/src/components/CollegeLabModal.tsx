@@ -18,6 +18,7 @@ import {
 import { api } from '../lib/api.js';
 import { API_BASE } from '../lib/api.js';
 import { copyToClipboard } from '../lib/clipboard.js';
+import { buildAppUrl, isPrivateOrLocalHost, isStaticPagesWithoutBackend } from '../lib/urls.js';
 
 interface CollegeLabModalProps {
   isOpen: boolean;
@@ -30,9 +31,10 @@ export const CollegeLabModal: React.FC<CollegeLabModalProps> = ({
   onClose,
   roomCode = 'BLIND26',
 }) => {
-  const [lanIp, setLanIp] = useState<string>('192.168.0.104');
+  const isPublicHost = !isPrivateOrLocalHost();
+  const [lanIp, setLanIp] = useState<string>(() => (isPrivateOrLocalHost() ? window.location.hostname : 'localhost'));
   const [allIps, setAllIps] = useState<{ name: string; ip: string; isPreferred: boolean }[]>([]);
-  const [frontendPort, setFrontendPort] = useState<number>(5173);
+  const [frontendPort, setFrontendPort] = useState<number>(() => Number(window.location.port) || 5173);
   const [backendPort, setBackendPort] = useState<number>(5000);
   const [activeTab, setActiveTab] = useState<'network' | 'chrome' | 'firewall'>('network');
   const [copiedType, setCopiedType] = useState<string | null>(null);
@@ -43,6 +45,9 @@ export const CollegeLabModal: React.FC<CollegeLabModalProps> = ({
   const qrCanvasRef = useRef<HTMLCanvasElement>(null);
 
   const loadNetworkInfo = async () => {
+    if (isStaticPagesWithoutBackend()) {
+      return;
+    }
     try {
       const data = await api.getNetworkInfo();
       if (data?.lanIp && data.lanIp !== 'localhost') {
@@ -68,9 +73,9 @@ export const CollegeLabModal: React.FC<CollegeLabModalProps> = ({
     }
   }, [isOpen]);
 
-  const joinUrl = `http://${lanIp}:${frontendPort}/join/${roomCode}`;
-  const hostUrl = `http://${lanIp}:${frontendPort}/host`;
-  const projectorUrl = `http://${lanIp}:${frontendPort}/projector/${roomCode}`;
+  const joinUrl = isPublicHost ? buildAppUrl(`/join/${roomCode}`) : `http://${lanIp}:${frontendPort}/join/${roomCode}`;
+  const hostUrl = isPublicHost ? buildAppUrl('/host') : `http://${lanIp}:${frontendPort}/host`;
+  const projectorUrl = isPublicHost ? buildAppUrl(`/projector/${roomCode}`) : `http://${lanIp}:${frontendPort}/projector/${roomCode}`;
 
   useEffect(() => {
     if (qrCanvasRef.current && isOpen) {

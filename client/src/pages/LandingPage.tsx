@@ -25,6 +25,7 @@ import { copyToClipboard } from '../lib/clipboard.js';
 import { sound } from '../lib/sound.js';
 import { API_BASE } from '../lib/api.js';
 import { socket } from '../lib/socket.js';
+import { buildAppUrl, getAppBaseUrl, isPrivateOrLocalHost, isStaticPagesWithoutBackend } from '../lib/urls.js';
 
 interface LandingPageProps {
   onJoinAsParticipant: (roomCode: string, name: string) => void;
@@ -37,17 +38,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   onOpenHostLogin,
   onOpenProjector,
 }) => {
+  const isPublicHost = !isPrivateOrLocalHost();
+  const isStaticDemo = isStaticPagesWithoutBackend();
   const [roomCode, setRoomCode] = useState('BLIND26');
   const [displayName, setDisplayName] = useState('');
   const [projectorCode, setProjectorCode] = useState('BLIND26');
-  const [lanIp, setLanIp] = useState('192.168.0.100');
+  const [lanIp, setLanIp] = useState(() => (isPrivateOrLocalHost() ? window.location.hostname : 'localhost'));
   const [publicUrl, setPublicUrl] = useState('');
-  const [networkTarget, setNetworkTarget] = useState<'internet' | 'lan' | 'local'>('lan');
+  const [networkTarget, setNetworkTarget] = useState<'internet' | 'lan' | 'local'>(() =>
+    isPublicHost ? 'internet' : 'lan'
+  );
   const [copiedType, setCopiedType] = useState<'participant' | 'host' | 'projector' | null>(null);
   const [showLabModal, setShowLabModal] = useState(false);
 
   useEffect(() => {
-    if (window.location.hostname.endsWith('.github.io') && !import.meta.env.VITE_API_URL) {
+    if (isStaticDemo) {
       return;
     }
     fetch(`${API_BASE}/network-info`)
@@ -101,25 +106,28 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     }
   };
 
-  const currentPort = window.location.port ? window.location.port : '5173';
+  const currentPort = window.location.port || (window.location.protocol === 'https:' ? '443' : '80');
+  const appBaseUrl = getAppBaseUrl();
+  const activePublicBase = publicUrl || appBaseUrl;
+  const activeRoom = (roomCode || 'BLIND26').trim().toUpperCase();
 
   let participantUrl = '';
   let hostUrl = '';
   let projectorUrl = '';
 
-  if (networkTarget === 'internet' && publicUrl) {
-    participantUrl = `${publicUrl}/join/${roomCode}`;
-    hostUrl = `${publicUrl}/host`;
-    projectorUrl = `${publicUrl}/projector/${roomCode}`;
+  if (networkTarget === 'internet' || isPublicHost) {
+    participantUrl = buildAppUrl(`/join/${activeRoom}`, activePublicBase);
+    hostUrl = buildAppUrl('/host', activePublicBase);
+    projectorUrl = buildAppUrl(`/projector/${activeRoom}`, activePublicBase);
   } else if (networkTarget === 'local') {
-    participantUrl = `http://localhost:${currentPort}/join/${roomCode}`;
+    participantUrl = `http://localhost:${currentPort}/join/${activeRoom}`;
     hostUrl = `http://localhost:${currentPort}/host`;
-    projectorUrl = `http://localhost:${currentPort}/projector/${roomCode}`;
+    projectorUrl = `http://localhost:${currentPort}/projector/${activeRoom}`;
   } else {
-    // 'lan'
-    participantUrl = `http://${lanIp}:${currentPort}/join/${roomCode}`;
+    // 'lan' (local college network)
+    participantUrl = `http://${lanIp}:${currentPort}/join/${activeRoom}`;
     hostUrl = `http://${lanIp}:${currentPort}/host`;
-    projectorUrl = `http://${lanIp}:${currentPort}/projector/${roomCode}`;
+    projectorUrl = `http://${lanIp}:${currentPort}/projector/${activeRoom}`;
   }
 
   return (
@@ -214,52 +222,56 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
               <span className="font-bold text-white text-sm">Competition URLs & Links</span>
               <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono">
-                Port {currentPort}
+                {isPublicHost ? 'Live HTTPS' : `Port ${currentPort}`}
               </span>
             </div>
 
             <div className="flex items-center space-x-2">
               {/* Target Switcher: Public Internet vs LAN vs Localhost */}
               <div className="inline-flex p-0.5 rounded-lg bg-dark-950 border border-slate-800 text-[11px]">
-                {publicUrl && (
+                {(publicUrl || isPublicHost) && (
                   <button
                     type="button"
                     onClick={() => setNetworkTarget('internet')}
                     className={`px-2.5 py-1 rounded-md font-semibold transition flex items-center space-x-1 ${
-                      networkTarget === 'internet'
+                      networkTarget === 'internet' || isPublicHost
                         ? 'bg-gradient-to-r from-brand-cyan to-brand-emerald text-dark-950 font-bold shadow-sm'
                         : 'text-slate-400 hover:text-white'
                     }`}
                     title="Works on ANY mobile phone, 4G, 5G, and computers on other networks"
                   >
                     <Globe className="w-3 h-3" />
-                    <span>Any Phone & Network (HTTPS)</span>
+                    <span>Live Website URL</span>
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => setNetworkTarget('lan')}
-                  className={`px-2.5 py-1 rounded-md font-semibold transition ${
-                    networkTarget === 'lan'
-                      ? 'bg-brand-cyan text-dark-950 font-bold shadow-sm'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                  title="Use this for other computers on the same college Wi-Fi router"
-                >
-                  📶 College Wi-Fi ({lanIp})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setNetworkTarget('local')}
-                  className={`px-2.5 py-1 rounded-md font-semibold transition ${
-                    networkTarget === 'local'
-                      ? 'bg-brand-emerald text-dark-950 font-bold shadow-sm'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                  title="Use this when testing on this exact computer"
-                >
-                  💻 This PC (localhost)
-                </button>
+                {!isPublicHost && (
+                  <button
+                    type="button"
+                    onClick={() => setNetworkTarget('lan')}
+                    className={`px-2.5 py-1 rounded-md font-semibold transition ${
+                      networkTarget === 'lan'
+                        ? 'bg-brand-cyan text-dark-950 font-bold shadow-sm'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                    title="Use this for other computers on the same college Wi-Fi router"
+                  >
+                    📶 College Wi-Fi ({lanIp})
+                  </button>
+                )}
+                {!isPublicHost && (
+                  <button
+                    type="button"
+                    onClick={() => setNetworkTarget('local')}
+                    className={`px-2.5 py-1 rounded-md font-semibold transition ${
+                      networkTarget === 'local'
+                        ? 'bg-brand-emerald text-dark-950 font-bold shadow-sm'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                    title="Use this when testing on this exact computer"
+                  >
+                    💻 This PC (localhost)
+                  </button>
+                )}
               </div>
 
               <button
@@ -272,6 +284,23 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </button>
             </div>
           </div>
+
+          {isStaticDemo && (
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+              <span>
+                <strong>Frontend Preview (GitHub Pages):</strong> Deploy the full-stack server on Render to enable Host login, live rooms, WebSockets, and scoring.
+              </span>
+              <a
+                href="https://render.com/deploy?repo=https://github.com/rohit96k-coding/Blind-Script-Typing-Test"
+                target="_blank"
+                rel="noreferrer"
+                className="shrink-0 px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-dark-950 font-bold inline-flex items-center space-x-1 transition"
+              >
+                <span>Deploy Backend (Render)</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
             {/* Participant Link */}
@@ -303,7 +332,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </button>
                 <a
                   href={participantUrl}
-                  target="_blank"
+                  onClick={(e) => {
+                    if (isPublicHost || networkTarget === 'internet') {
+                      e.preventDefault();
+                      sound.tick();
+                      onJoinAsParticipant(activeRoom, displayName.trim());
+                    }
+                  }}
+                  target={isPublicHost || networkTarget === 'internet' ? undefined : '_blank'}
                   rel="noreferrer"
                   className="py-1.5 px-3 rounded-lg bg-brand-cyan hover:bg-cyan-400 text-dark-950 font-bold text-xs inline-flex items-center space-x-1 transition"
                 >
@@ -342,7 +378,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </button>
                 <a
                   href={hostUrl}
-                  target="_blank"
+                  onClick={(e) => {
+                    if (isPublicHost || networkTarget === 'internet') {
+                      e.preventDefault();
+                      sound.tick();
+                      onOpenHostLogin();
+                    }
+                  }}
+                  target={isPublicHost || networkTarget === 'internet' ? undefined : '_blank'}
                   rel="noreferrer"
                   className="py-1.5 px-3 rounded-lg bg-amber-400 hover:bg-amber-300 text-dark-950 font-bold text-xs inline-flex items-center space-x-1 transition"
                 >
@@ -381,7 +424,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </button>
                 <a
                   href={projectorUrl}
-                  target="_blank"
+                  onClick={(e) => {
+                    if (isPublicHost || networkTarget === 'internet') {
+                      e.preventDefault();
+                      sound.tick();
+                      onOpenProjector(activeRoom);
+                    }
+                  }}
+                  target={isPublicHost || networkTarget === 'internet' ? undefined : '_blank'}
                   rel="noreferrer"
                   className="py-1.5 px-3 rounded-lg bg-brand-violet hover:bg-purple-400 text-white font-bold text-xs inline-flex items-center space-x-1 transition"
                 >

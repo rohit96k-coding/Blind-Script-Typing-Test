@@ -14,6 +14,7 @@ import { Competition, Round, User, IntegrityEvent, Participant } from '../types/
 import { SoundToggle } from '../components/SoundToggle.js';
 import { CollegeLabModal } from '../components/CollegeLabModal.js';
 import { copyToClipboard } from '../lib/clipboard.js';
+import { buildAppUrl, isPrivateOrLocalHost } from '../lib/urls.js';
 import { sound } from '../lib/sound.js';
 import { LiveSpectatorModal, LiveParticipantData } from '../components/LiveSpectatorModal.js';
 import { ReplayPlayerModal } from '../components/ReplayPlayerModal.js';
@@ -75,7 +76,8 @@ export const HostDashboard: React.FC<HostDashboardProps> = ({
   } | null>(null);
 
   // Network
-  const [lanIp, setLanIp] = useState('192.168.0.104');
+  const [lanIp, setLanIp] = useState(() => (isPrivateOrLocalHost() ? window.location.hostname : ''));
+  const [publicUrl, setPublicUrl] = useState('');
   const [allIps, setAllIps] = useState<{ name: string; ip: string; isPreferred: boolean }[]>([]);
   const [copiedLanLink, setCopiedLanLink] = useState(false);
   const [copiedProjectorLink, setCopiedProjectorLink] = useState(false);
@@ -168,6 +170,9 @@ export const HostDashboard: React.FC<HostDashboardProps> = ({
   useEffect(() => {
     fetchCompetitions();
     api.getNetworkInfo().then((net) => {
+      if (net?.publicUrl && net.publicUrl.trim() !== '') {
+        setPublicUrl(net.publicUrl.trim());
+      }
       if (net?.lanIp && net.lanIp !== 'localhost') {
         setLanIp(net.lanIp);
       } else if (window.location.hostname !== 'localhost') {
@@ -749,14 +754,27 @@ export const HostDashboard: React.FC<HostDashboardProps> = ({
                 <span className="text-brand-cyan font-bold font-sans flex items-center space-x-1">
                   <Wifi className="w-3 h-3" /><span>Join:</span>
                 </span>
-                <span className="text-white font-mono select-all text-xs">http://{lanIp}:5173/join/{selectedComp.roomCode}</span>
-                <button onClick={async () => {
-                    const ok = await copyToClipboard(`http://${lanIp}:5173/join/${selectedComp.roomCode}`);
-                    if (ok) { sound.tick(); setCopiedLanLink(true); setTimeout(() => setCopiedLanLink(false), 2000); }
-                  }} className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 hover:text-white font-sans flex items-center space-x-1 transition">
-                  {copiedLanLink ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-                  <span>{copiedLanLink ? 'Copied' : 'Copy'}</span>
-                </button>
+                {(() => {
+                  const joinLink = publicUrl
+                    ? buildAppUrl(`/join/${selectedComp.roomCode}`, publicUrl)
+                    : !isPrivateOrLocalHost()
+                    ? buildAppUrl(`/join/${selectedComp.roomCode}`)
+                    : `http://${lanIp || window.location.hostname}:${window.location.port || '5173'}/join/${selectedComp.roomCode}`;
+                  return (
+                    <>
+                      <a href={joinLink} target="_blank" rel="noreferrer" className="text-white hover:text-brand-cyan font-mono select-all text-xs hover:underline">
+                        {joinLink}
+                      </a>
+                      <button onClick={async () => {
+                          const ok = await copyToClipboard(joinLink);
+                          if (ok) { sound.tick(); setCopiedLanLink(true); setTimeout(() => setCopiedLanLink(false), 2000); }
+                        }} className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 hover:text-white font-sans flex items-center space-x-1 transition">
+                        {copiedLanLink ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                        <span>{copiedLanLink ? 'Copied' : 'Copy'}</span>
+                      </button>
+                    </>
+                  );
+                })()}
               </div>
               <div className="flex items-center space-x-1.5 text-slate-300">
                 <span className="text-slate-500">Room:</span>
