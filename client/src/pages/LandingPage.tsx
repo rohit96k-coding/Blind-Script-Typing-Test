@@ -23,6 +23,7 @@ import { SoundToggle } from '../components/SoundToggle.js';
 import { CollegeLabModal } from '../components/CollegeLabModal.js';
 import { copyToClipboard } from '../lib/clipboard.js';
 import { sound } from '../lib/sound.js';
+import { API_BASE } from '../lib/api.js';
 import { socket } from '../lib/socket.js';
 
 interface LandingPageProps {
@@ -46,7 +47,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [showLabModal, setShowLabModal] = useState(false);
 
   useEffect(() => {
-    fetch('/api/network-info')
+    if (window.location.hostname.endsWith('.github.io') && !import.meta.env.VITE_API_URL) {
+      return;
+    }
+    fetch(`${API_BASE}/network-info`)
       .then((r) => r.json())
       .then((d) => {
         if (d?.lanIp && d.lanIp !== 'localhost') setLanIp(d.lanIp);

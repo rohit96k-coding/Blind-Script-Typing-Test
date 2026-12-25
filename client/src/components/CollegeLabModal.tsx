@@ -16,6 +16,7 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { api } from '../lib/api.js';
+import { API_BASE } from '../lib/api.js';
 import { copyToClipboard } from '../lib/clipboard.js';
 
 interface CollegeLabModalProps {
@@ -107,7 +108,7 @@ export const CollegeLabModal: React.FC<CollegeLabModalProps> = ({
       setTestingPing(true);
       setPingStatus(null);
       const start = performance.now();
-      const res = await fetch('/api/health');
+      const res = await fetch(`${API_BASE}/health`);
       const timeMs = Math.round(performance.now() - start);
       if (res.ok) {
         setPingStatus(`Connected! Server latency: ${timeMs}ms (Status: Healthy)`);

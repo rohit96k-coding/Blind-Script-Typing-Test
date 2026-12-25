@@ -1,5 +1,7 @@
-// Use unified relative /api path: works natively through Vite dev proxy and Node production server
-const API_BASE = '/api';
+// Use relative /api path by default (works with Vite dev proxy and single-port Node server).
+// Optionally set VITE_API_URL (e.g. https://your-backend.onrender.com) for split frontend hosting such as GitHub Pages.
+const API_ORIGIN = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+export const API_BASE = API_ORIGIN ? `${API_ORIGIN}/api` : '/api';
 
 export function getAuthToken(): string | null {
   return localStorage.getItem('host_token');
